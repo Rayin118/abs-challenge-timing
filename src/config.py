@@ -160,3 +160,35 @@ SEED_TEAM_BOOT: int = 7  # 07 teams：各隊差距的 bootstrap
 SEED_PATH_BOOT: int = 11  # 10 path：路徑相依的 bootstrap
 N_TEAM_BOOT: int = 2000
 N_PATH_BOOT: int = 500
+
+# ---------------------------------------------------------------------------
+# 決賽補充檢驗（15–19）
+# ---------------------------------------------------------------------------
+#: 前半季／後半季的切點（與 04 勝率模型樣本外檢查的 OOS_SPLIT_DATE 相同）
+HALF_SPLIT_DATE: str = "2026-07-01"
+#: 15 sigma_grid：判斷誤差 σ 乘上的倍數
+SIGMA_GRID: list[float] = [0.5, 0.75, 0.85, 0.9, 1.0, 1.1, 1.15, 1.2, 1.3, 1.4, 1.5, 1.75, 2.0]
+#: 15 sigma_mech：球員效果 α 的 ridge 強度 τ（英吋）。τ → 0 等於沒有球員效果
+SIGMA_MECH_TAUS: tuple[float, ...] = (1e-3, 0.5, 1.0, 2.0)
+#: 球員表的報告門檻（全季挑戰機會數）。前後半季的穩定性比較用一半
+MIN_OPPS_PLAYER: dict[str, int] = {"def": 500, "off": 150}
+#: 15 fullboot：全流程 bootstrap 的政策迭代次數（每次重估全部模型，用預設次數）
+ITERS_FULLBOOT: int = ITERS_DEFAULT
+
+#: 季後賽資料（16 下載、17 使用）
+FEED_POST: Path = RAW_FEED / f"{SEASON}_post"
+STATCAST_POST_DIR: Path = DATA / "raw" / "statcast_post"
+STATCAST_POST: Path = STATCAST_POST_DIR / f"statcast_{SEASON}_post.parquet"
+SCHEDULE_POST: Path = STATCAST_POST_DIR / f"schedule_{SEASON}_post.csv"
+
+# 決賽步驟的輸出檔
+FINALS_SPLIT_PERC = PROC / "finals_split_perc.pkl"  # 15 split → 15 players
+PITCHES_POST = PROC / f"pitches_{SEASON}_post.parquet"  # 17 build
+CALLS_POST = PROC / f"calls_{SEASON}_post.parquet"  # 17 build
+CALLS_POST_G = PROC / f"calls_{SEASON}_post_G.parquet"  # 17 build → 17 analyze
+
+SEED_SPLIT_BOOT: int = 13  # 15 split：後半季以比賽為單位重抽
+SEED_FULLBOOT: int = 20000  # 15 --fullboot：第 b 次用 default_rng(20000 + b)
+SEED_POST_BOOT: int = 15  # 17 analyze：季後賽以比賽為單位重抽
+N_SPLIT_BOOT: int = 1000
+N_POST_BOOT: int = 2000

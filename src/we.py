@@ -368,3 +368,23 @@ def home_view(df: pd.DataFrame, half_col: str = "half") -> tuple[np.ndarray, np.
 def to_batting(half: np.ndarray) -> Callable[[np.ndarray], np.ndarray]:
     """回傳把主隊觀點勝率換成打擊方觀點的函式（上半局打擊方是客隊 → 1 − w）。"""
     return lambda w: np.where(half == 1, w, 1 - w)
+
+
+def win_gain(model: WEModel, df: pd.DataFrame) -> pd.DataFrame:
+    """用指定的勝率模型重算每顆判決球的 G_raw、G、dRE（與 04 gain 相同的算法，只加這三欄）。
+
+    15 用前半季（或 bootstrap 樣本）重建的勝率模型重算 G，17 用例行賽的模型算季後賽的 G。
+    """
+    df = df.copy()
+    half, hd = home_view(df)
+    o, b = df.outs_when_up.values.astype(int), df.bases.values.astype(int)
+    b0, s0 = df.balls_pre.values.astype(int), df.strikes_pre.values.astype(int)
+    kb, ks = outcome_index(b0, s0)
+    inn = df.inning.values.astype(int)
+    wb = model.lookup(inn, half, o, b, hd, kb)
+    ws = model.lookup(inn, half, o, b, hd, ks)
+    to_bat = to_batting(half)
+    df["G_raw"] = to_bat(wb) - to_bat(ws)
+    df["G"] = df.G_raw.clip(lower=0)
+    df["dRE"] = model.RE288[half, o, b, kb] - model.RE288[half, o, b, ks]
+    return df

@@ -1,0 +1,26 @@
+key,value,detail
+one_step_gain_per_team_season,1.046,隊-場次 4858；DP 版為 1.05
+gain_share_off,0.568,
+gain_share_def,0.432,
+top10pct_share_off,0.544,65/653 位
+gain_per_player_off_p10_p50_p90,"[-0.034, 0.038, 0.136]",機會 ≥ 150，291 位；單位：勝（整季）
+alpha_vs_gain_per1000_off,0.243,p=2.83e-05 ρ=0.242 n=291
+top10pct_share_def,0.364,11/111 位
+gain_per_player_def_p10_p50_p90,"[-0.041, 0.104, 0.393]",機會 ≥ 500，92 位；單位：勝（整季）
+alpha_vs_gain_per1000_def,0.127,p=0.227 ρ=0.174 n=92
+H1gain_vs_H2gain_off,0.124,p=0.0616 ρ=0.132 n=228（每千次機會的增益）
+alphaH1_vs_H2gain_off,0.121,p=0.0676 ρ=0.145 n=228
+alphaH1_vs_H2realized_off,-0.095,p=0.153 ρ=-0.071 n=228（後半季實際拿到的價值）
+H2realized_conservative_minus_aggressive_off,-0.061,積極 1/3 0.350、保守 1/3 0.288（勝率百分點×10／千次），Welch p=0.376
+H1gain_vs_H2gain_def,0.209,p=0.0921 ρ=0.212 n=66（每千次機會的增益）
+alphaH1_vs_H2gain_def,0.126,p=0.315 ρ=0.209 n=66
+alphaH1_vs_H2realized_def,-0.215,p=0.0829 ρ=-0.179 n=66（後半季實際拿到的價值）
+H2realized_conservative_minus_aggressive_def,-0.076,積極 1/3 0.235、保守 1/3 0.159（勝率百分點×10／千次），Welch p=0.076
+savant_matched_batters,524,Savant 共 526 位（只列出至少挑戰 1 次的打者）
+savant_alpha_vs_runs_taken_percent,-0.67,p=1.67e-38 ρ=-0.655 n=285
+savant_alpha_H1_vs_runs_taken_percent,-0.555,p=2.06e-24 ρ=-0.536 n=285
+savant_alpha_vs_net_taken,-0.474,p=2.16e-17 ρ=-0.460 n=285
+savant_alpha_H1_vs_net_taken,-0.365,p=2.05e-10 ρ=-0.353 n=285
+savant_alpha_vs_raa_per_poss,-0.546,p=1.54e-23 ρ=-0.551 n=285
+savant_alpha_H1_vs_raa_per_poss,-0.462,p=1.9e-16 ρ=-0.465 n=285
+savant_modelgap_vs_net_taken,-0.475,p=1.83e-17 ρ=-0.500 n=285（模型說離最佳越遠，Savant 是否拿得越少）

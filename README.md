@@ -11,10 +11,15 @@ p × G ＞ (1 − p) × C   ⇔   p ＞ p* ＝ C ÷ (G ＋ C)
 ```
 
 - **G**（模型一）：含球數的勝率模型，算出每顆球改判前後的勝率差，並用模糊斷點迴歸在真實比賽中驗證。
-- **p**（模型二）：從球員實際挑戰紀錄，以最大概似法估計判斷誤差 σ、挑戰上限 λ 和心中門檻 t。
-- **C**（模型三）：近似動態規劃，算出少一次挑戰讓之後的勝率損失多少。
+- **C**（模型二）：近似動態規劃，算出少一次挑戰讓之後的勝率損失多少。
+- **p**（模型三）：從球員實際挑戰紀錄，以最大概似法估計判斷誤差 σ、挑戰上限 λ 和心中門檻 t。
 
-主要結果：照最佳策略挑戰，每隊每季約可多 **1.05 勝**（95% 區間 0.94～1.17），球隊普遍太保守，後段最明顯。
+主要結果：照最佳策略挑戰，每隊每季約可多 **1.05 勝**，球隊普遍太保守，後段最明顯。
+決賽版另外做了三種穩健性檢驗（步驟 15、17）：
+
+- 統計誤差：從勝率模型到門檻卡全部重估 100 次，95% 區間 **0.98～1.24 勝**（只重抽比賽、模型固定時 0.94～1.17）。
+- 沒看過的比賽：前半季估出的門檻卡用在後半季，多 **0.87～1.00 勝**（事後最佳的 92%）。例行賽模型完全凍結用在季後賽 40 場，預測 190.7 次挑戰、實際 191 次，多 **0.93 勝**。
+- 判斷誤差估錯：σ 要比估計大 **30–49%** 才會讓多贏的勝場歸零，資料顯示 σ 最多可能錯 12%。
 
 ## 快速開始：重現簡報上的數字
 
@@ -25,7 +30,7 @@ pip install -r requirements.txt jupyter
 jupyter notebook notebooks/reproduce_slides.ipynb
 ```
 
-**`notebooks/reproduce_slides.ipynb` 依簡報頁碼（第 4–30 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表。
+**`notebooks/reproduce_slides.ipynb` 依初賽簡報頁碼（第 4–30 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表。決賽簡報的數字由步驟 15–19 產生，對照方式見下方「決賽簡報對照」。
 
 - 第一次執行：repo 不含原始資料，請把設定格的 `RUN_FETCH`、`RUN_PIPELINE` 改成 `True`。notebook 會自動下載資料（約 40–60 分鐘）並跑完整分析（約 3–5 分鐘）。
 - 之後再執行：維持 `False`，直接讀 `data/processed/` 的中間檔核對。
@@ -35,7 +40,7 @@ jupyter notebook notebooks/reproduce_slides.ipynb
 
 ```bash
 bash run_all.sh --with-fetch     # 下載資料＋全部分析
-bash run_all.sh                  # 已有資料時，只跑分析（02–14）
+bash run_all.sh                  # 已有資料時，只跑分析（02–19）
 bash run_all.sh --with-boot      # 另外重跑 bootstrap
 ```
 
@@ -46,17 +51,19 @@ abs-challenge-timing/
 ├── README.md
 ├── requirements.txt          Python 套件（鎖定版本）
 ├── pyproject.toml            ruff／black 設定（只用於程式風格）
-├── run_all.sh                完整流程（00–14）
+├── run_all.sh                完整流程（00–19）
 ├── LICENSE                   MIT 授權
 ├── notebooks/
 │   └── reproduce_slides.ipynb  逐頁重現簡報數字
-├── scripts/                  步驟腳本 00–14，依編號執行
+├── scripts/                  步驟腳本 00–19，依編號執行（15–19 為決賽補充）
 ├── src/                      共用模組
 │   ├── config.py             路徑、研究常數、隨機種子（常數旁註明來源）
 │   ├── data_io.py            Statcast 載入、pickle 讀寫
+│   ├── feed.py               playByPlay 解析、挑戰標記（02、17）
+│   ├── calls.py              兩個來源合併、ABS 重判、剩餘挑戰數（03、17）
 │   ├── zone.py               ABS 好球帶重判
 │   ├── we.py                 含球數的勝率／得分期望模型（逆向歸納）
-│   ├── perception.py         判斷誤差模型
+│   ├── perception.py         判斷誤差模型（機會樣本、最大概似估計、主觀機率表）
 │   ├── option_value.py       動態規劃、策略模擬
 │   └── rd.py                 斷點迴歸
 ├── data/
@@ -72,7 +79,7 @@ abs-challenge-timing/
 
 ## 步驟與輸出
 
-| 步驟 | 內容 | 主要輸出 | 簡報頁 |
+| 步驟 | 內容 | 主要輸出 | 初賽簡報頁 |
 |---|---|---|---|
 | 00 | 從 Baseball Savant 逐日下載 Statcast（716,792 球） | `data/raw/statcast/statcast_2026_MM.parquet` | 9、10 |
 | 01 | 從 MLB Stats API 下載 2,429 場 playByPlay（含挑戰紀錄） | `data/raw/feed/2026/*.json.gz` | 9、10 |
@@ -89,14 +96,39 @@ abs-challenge-timing/
 | 12 | 和 Savant 排行榜核對 | `tables/savant_compare_*.csv` | 6 |
 | 13 | 簡報補充表（例子、壘況門檻、因素重要性、口訣吻合度、貝氏換算） | `tables/slide_examples.csv` 等 8 個表 | 16、21–23、27、28 |
 | 14 | 簡報用圖 | `figures/slide_p*.png` | 20、21、23、27 |
+| 15 | 決賽補充：σ 倍數網格與歸零點、σ 機制、前後半季檢驗、球員差異、全流程 bootstrap | `tables/finals_sigma_*.csv`、`finals_split_*.csv`、`finals_players*.csv`、`finals_fullboot_*.csv` | |
+| 16 | 下載 2026 季後賽 playByPlay 與 Statcast（40 場） | `data/raw/feed/2026_post/`、`data/raw/statcast_post/` | |
+| 17 | 季後賽前瞻檢驗（例行賽模型完全凍結） | `tables/post_*.csv` | |
+| 18 | 球員層級拆解、前瞻預測、和 Savant 排行榜比較 | `tables/finals_player_gain.csv`、`finals_savant*.csv` | |
+| 19 | 決賽簡報用表：逐局最佳門檻、例外門檻、G 明細 | `tables/finals_inning_thresholds.csv` 等 4 個檔 | |
 
 每支腳本開頭的說明寫了做法、輸入輸出和執行方式，例如 `python scripts/05_perception.py`。
+
+## 決賽簡報對照
+
+決賽簡報（報告 21 頁＋附錄）新增的數字，出處如下。其餘數字（G、C、p、門檻卡、勝場）沿用步驟 04–14 的結果。
+
+| 決賽簡報頁 | 內容 | 結果表 | 步驟 |
+|---|---|---|---|
+| 15 | 全流程重估 100 次：0.98～1.24 勝（平均 1.10） | `finals_fullboot_summary.csv` | 15 `--fullboot`、`fullboot_summary` |
+| 16 左 | 前半季估、後半季驗：0.87～1.00 勝，事後最佳的 92% | `finals_split_summary.csv` | 15 `split` |
+| 16 右 | 季後賽：預測 190.7 次挑戰、實際 191 次，多 0.93 勝（0.17～1.67） | `post_behavior.csv`、`post_gain.csv` | 17 |
+| 17 | σ 要大 30–49% 才歸零，±15% 內多 0.6～1.5 勝 | `finals_sigma_grid.csv`、`finals_sigma_breakeven.csv` | 15 `sigma_grid` |
+| 17 | 不分球員時 σ 只大 3–12% | `finals_sigma_mech.csv`、`finals_split_params.csv` | 15 `sigma_mech`、`split` |
+| 18 | Kyle Teel 70% vs Danny Jansen 32%，前後半季相關 0.56／0.70 | `finals_players.csv`、`finals_players_summary.csv` | 15 `players` |
+| 18 | Savant 淨拿到分數：最積極的一組 34%、最保守的一組 14% | `finals_savant_bins.csv` | 18 |
+| 19、附錄 | 逐局最佳門檻（還有 2 次時捕手第 1 局 48%、第 6 局 35%、第 9 局 13%） | `finals_inning_thresholds.csv` | 19 |
+| 19、附錄 | 兩好球、三壞球、滿壘時門檻約減半（50% → 26%、36% → 17%） | `finals_exception_thresholds.csv` | 19 |
+| 附錄 | 季後賽門檻幾乎沒變（Δ = 0.01 英吋） | `post_shift.csv` | 17 |
+
+`outputs/tables/` 附的決賽結果表是簡報使用的正式版。在其他平台重跑時，最佳化會有第 3 位小數的差異（見「已知限制」）。
 
 ## 資料來源
 
 - **MLB Stats API**（`statsapi.mlb.com/api/v1/game/{game_pk}/playByPlay`）：每一球的判決、球數、ABS 挑戰紀錄（`reviewDetails`）。
 - **Baseball Savant Statcast**：每一球的進壘座標、好球帶上下緣、比賽狀態。
-- **Baseball Savant ABS 挑戰排行榜**（`data/ext/savant_batter.csv`）：只用於 12 的核對。
+- **Baseball Savant ABS 挑戰排行榜**（`data/ext/savant_batter.csv`）：用於 12 的核對與 18 的外部比較。
+- **2026 季後賽**（16 下載）：同樣來自 MLB Stats API 與 Baseball Savant，只用於 17 的前瞻檢驗。
 
 如果已經在別的資料夾下載過 Statcast 月檔，設定環境變數即可跳過 00：
 
@@ -113,8 +145,9 @@ export ABS_STATCAST_DIR=/path/to/statcast   # 資料夾內為 statcast_2026_*.pa
 ## 已知限制
 
 - **資料會變動**：Savant 與 MLB Stats API 偶爾會修正歷史資料，重新下載後少數數字可能和簡報有末位差異。
-- **浮點環境**：不同平台的數值函式庫有 1e-16 等級差異，05 的最佳化可能放大到第 3–4 位小數。主要結論的兩位小數不受影響。
-- **bootstrap**：沒有 `RUN_BOOT`／`--with-boot` 時，各策略勝場的 95% 區間使用 repo 內附的 `dp_boot_*.csv`。上游資料改變後請重跑 bootstrap。
+- **浮點環境**：不同平台的數值函式庫有 1e-16 等級差異，05 的最佳化可能放大到第 3–4 位小數。主要結論的兩位小數不受影響。例如在 Linux 驗證環境重跑時，最佳策略是 4.46 勝（簡報為 4.47），15 `sigma_mech` 的 σ 最多差約 0.01 英吋。
+- **bootstrap**：沒有 `RUN_BOOT`／`--with-boot` 時，各策略勝場的 95% 區間使用 repo 內附的 `dp_boot_*.csv`，全流程重估的區間使用 `finals_fullboot_*.csv`。上游資料改變後請重跑 bootstrap。
+- **季後賽樣本小**：只有 40 場，勝場的區間很寬，跨球季的檢驗要等 2027 年資料。
 - **好球帶近似**：以矩形外擴一個球半徑近似 ABS 好球帶，被挑戰球的分類正確率 99.7%。
 - **判斷誤差模型**：假設誤差為常態、λ 與情境無關，|m| > 6 英吋的球不進估計。
 - **動態規劃**：C 以同類情境的平均估計，狀態不含跑者與球數，並假設改判之後比賽發展路徑不變。

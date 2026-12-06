@@ -1,6 +1,6 @@
 """挑戰的選擇權價值 C 與最佳門檻 p*：序列建構、逆向動態規劃、近似政策迭代、前向傳遞。
 
-對應研究步驟：06（主結果、敏感度、bootstrap），並被 07、10、11 共用。
+對應研究步驟：06（主結果、敏感度、bootstrap），並被 07、10、11、15、17 共用。
 
 每支球隊每場比賽 = 一條「對自己不利的判決球」序列（打擊時：原判好球，守備時：原判壞球），依時間排序，
 另在每個延長局開始插入「補挑戰」（k = 0 → 1）。
@@ -32,6 +32,7 @@ from src.config import (
     KAPPA,
     OPPS,
     SAVANT_COST_RUNS,
+    SEASON_GAMES,
 )
 from src.perception import SideParams, count_dummies, inning_group, log_g, posterior_table
 from src.zone import edge_index, misjudgment, nearest_edge
@@ -199,11 +200,13 @@ class Seq:
         return M[self.tg, self.pos]
 
 
-def estimate_C(seq: Seq, Fn: np.ndarray, kappa: float = KAPPA) -> list[np.ndarray]:
-    """Ĉ(格, k) = E[F_{j+1}(k) − F_{j+1}(k−1) | 格]，三層階層收縮。回傳每節點的 C1、C2（矩陣）。
+def cell_tables(seq: Seq, Fn: np.ndarray, kappa: float = KAPPA) -> list[dict[str, Any]]:
+    """Ĉ(格, k) = E[F_{j+1}(k) − F_{j+1}(k−1) | 格] 的對照表（k = 1、2 各一份），三層階層收縮。
 
     收縮：祖父格平均 = (總和 + κ·全體平均)/(n + κ)，父格向祖父格收縮，完整格向父格收縮。
     κ 相當於 κ 筆虛擬樣本，樣本少的格就主要用上層的平均。
+    回傳 {"f": 完整格平均, "p": 父格平均, "g": 祖父格平均, "all": 全體平均}，
+    estimate_C 用它算本樣本每個節點的 Ĉ，15、17 用它把一個樣本的門檻原封不動套到別的比賽（apply_cells）。
     """
     out = []
     for k in (1, 2):
@@ -218,9 +221,55 @@ def estimate_C(seq: Seq, Fn: np.ndarray, kappa: float = KAPPA) -> list[np.ndarra
         f_ = s.groupby("f").y.agg(["sum", "size"])
         f_par = s.groupby("f").p.first().map(p_mean)
         f_mean = (f_["sum"] + kappa * f_par) / (f_["size"] + kappa)
-        c = s.f.map(f_mean).values
+        out.append({"f": f_mean, "p": p_mean, "g": g_mean, "all": gm})
+    return out
+
+
+def estimate_C(seq: Seq, Fn: np.ndarray, kappa: float = KAPPA) -> list[np.ndarray]:
+    """每節點的 Ĉ（C1、C2，矩陣）：本樣本的 cell_tables 套回本樣本的完整格。"""
+    out = []
+    for tab in cell_tables(seq, Fn, kappa):
+        c = pd.Series(seq.cell_flat).map(tab["f"]).values
         out.append(seq._mat(np.maximum(c, 0.0)))
     return out
+
+
+def apply_cells(tab: dict[str, Any], df: pd.DataFrame) -> np.ndarray:
+    """把 cell_tables 的對照表套到別的節點：完整格沒有就用父格，再沒有用祖父格，最後用全體平均。"""
+    full, par, gpar = cell_keys(df)
+    c = pd.Series(full).map(tab["f"])
+    c = c.fillna(pd.Series(par).map(tab["p"]))
+    c = c.fillna(pd.Series(gpar).map(tab["g"]))
+    c = c.fillna(tab["all"])
+    return np.maximum(c.values, 0.0)
+
+
+def pstar_from_tables(tabs: list[dict[str, Any]], df: pd.DataFrame, seq: Seq) -> tuple[np.ndarray, np.ndarray]:
+    """用另一個樣本的 Ĉ 對照表算這個樣本每個節點的 p*（手上 1 次、2 次），矩陣形狀同 seq。"""
+    C1 = seq._mat(apply_cells(tabs[0], df))
+    C2 = seq._mat(apply_cells(tabs[1], df))
+    ps1 = np.where(seq.valid, C1 / (seq.G + C1 + 1e-12), 1.0)
+    ps2 = np.where(seq.valid, C2 / (seq.G + C2 + 1e-12), 1.0)
+    return ps1, ps2
+
+
+def q_from_cutoff(seq_true: Seq, cut: np.ndarray, lam_on: bool) -> np.ndarray:
+    """固定的感知英吋門檻 m̃*（矩陣）在 seq_true 的 σ 下的挑戰機率 q = P(m + σε > m̃*)，lam_on 時再乘 λ。
+
+    用來評估「門檻卡照某個 σ 訂好，但球員實際的 σ 不同」或「門檻來自另一個樣本」的情況。
+    """
+    with np.errstate(invalid="ignore"):
+        z = (cut - seq_true.m) / np.where(seq_true.sig > 0, seq_true.sig, 1e-9)
+    q = 1 - norm.cdf(z)
+    q = np.where(np.isinf(cut), np.where(cut > 0, 0.0, 1.0), q)
+    if lam_on:
+        q = q * np.where(seq_true.side_off, seq_true.lam["off"], seq_true.lam["def"])
+    return np.where(seq_true.valid, q, 0.0)
+
+
+def season_wins(v: np.ndarray) -> float:
+    """每隊-場次的期望收益（勝率）→ 每隊每季勝場（平均 × 162）。"""
+    return float(np.mean(v) * SEASON_GAMES)
 
 
 def run_policy(

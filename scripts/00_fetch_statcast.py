@@ -35,9 +35,26 @@ SAVANT_CSV = "https://baseballsavant.mlb.com/statcast_search/csv"
 ROW_LIMIT = 25_000
 SEASON_START, SEASON_END = date(SEASON, 3, 15), date(SEASON, 10, 6)
 STRING_COLS = {
-    "pitch_type", "game_date", "player_name", "events", "description", "des", "game_type", "stand",
-    "p_throws", "home_team", "away_team", "type", "bb_type", "inning_topbot", "pitch_name",
-    "if_fielding_alignment", "of_fielding_alignment", "sv_id", "umpire", "spin_dir",
+    "pitch_type",
+    "game_date",
+    "player_name",
+    "events",
+    "description",
+    "des",
+    "game_type",
+    "stand",
+    "p_throws",
+    "home_team",
+    "away_team",
+    "type",
+    "bb_type",
+    "inning_topbot",
+    "pitch_name",
+    "if_fielding_alignment",
+    "of_fielding_alignment",
+    "sv_id",
+    "umpire",
+    "spin_dir",
 }
 ID_COLS = ("game_pk", "pitcher", "batter", "at_bat_number", "pitch_number", "inning", "game_year")
 CACHE = STATCAST_DIR / "_daily"
@@ -46,9 +63,19 @@ CACHE = STATCAST_DIR / "_daily"
 def day_url(d: date) -> str:
     """單日、例行賽、全部投手的 CSV 查詢網址。"""
     q = {
-        "all": "true", "type": "details", "player_type": "pitcher", "hfGT": "R|", "hfSea": "",
-        "game_date_gt": d.isoformat(), "game_date_lt": d.isoformat(), "min_pitches": "0",
-        "min_results": "0", "group_by": "name", "sort_col": "pitches", "sort_order": "desc", "min_abs": "0",
+        "all": "true",
+        "type": "details",
+        "player_type": "pitcher",
+        "hfGT": "R|",
+        "hfSea": "",
+        "game_date_gt": d.isoformat(),
+        "game_date_lt": d.isoformat(),
+        "min_pitches": "0",
+        "min_results": "0",
+        "group_by": "name",
+        "sort_col": "pitches",
+        "sort_order": "desc",
+        "min_abs": "0",
     }
     return f"{SAVANT_CSV}?{urlencode(q)}"
 

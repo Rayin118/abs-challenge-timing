@@ -46,8 +46,15 @@ for f in fm.findSystemFonts():
             pass
 plt.rcParams.update(
     {
-        "font.family": ["Noto Sans CJK TC", "PingFang TC", "Heiti TC", "Noto Sans CJK JP",
-                        "Microsoft JhengHei", "Arial Unicode MS", "sans-serif"],
+        "font.family": [
+            "Noto Sans CJK TC",
+            "PingFang TC",
+            "Heiti TC",
+            "Noto Sans CJK JP",
+            "Microsoft JhengHei",
+            "Arial Unicode MS",
+            "sans-serif",
+        ],
         "font.size": 10.5,
         "figure.facecolor": "#fcfcfb",
         "axes.facecolor": "#fcfcfb",

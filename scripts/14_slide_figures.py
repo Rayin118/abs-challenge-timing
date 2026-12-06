@@ -39,12 +39,29 @@ for f in fm.findSystemFonts():
             fm.fontManager.addfont(f)
         except Exception:  # noqa: BLE001
             pass
-plt.rcParams.update({"font.family": ["PingFang TC", "Heiti TC", "Noto Sans CJK TC", "Noto Sans TC",
-                                     "Noto Sans CJK JP", "Noto Sans CJK SC", "Microsoft JhengHei",
-                                     "Arial Unicode MS", "sans-serif"],
-                     "font.size": 14, "axes.spines.top": False, "axes.spines.right": False,
-                     "axes.edgecolor": "#8a8984", "axes.labelcolor": "#3d4555", "xtick.color": "#52514e",
-                     "ytick.color": "#52514e", "axes.unicode_minus": False})
+plt.rcParams.update(
+    {
+        "font.family": [
+            "PingFang TC",
+            "Heiti TC",
+            "Noto Sans CJK TC",
+            "Noto Sans TC",
+            "Noto Sans CJK JP",
+            "Noto Sans CJK SC",
+            "Microsoft JhengHei",
+            "Arial Unicode MS",
+            "sans-serif",
+        ],
+        "font.size": 14,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.edgecolor": "#8a8984",
+        "axes.labelcolor": "#3d4555",
+        "xtick.color": "#52514e",
+        "ytick.color": "#52514e",
+        "axes.unicode_minus": False,
+    }
+)
 BG, BLUE, ORANGE, GRAY, RED, INK = "#FBFBF8", "#2a78d6", "#eb6834", "#898781", "#b4441a", "#14213d"
 SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 
@@ -107,9 +124,18 @@ def cost() -> None:
 
     def tag(xx: float, yy: float, txt: str, dx: float, dy: float) -> None:
         ax.scatter([xx], [yy], s=260, facecolors="none", edgecolors=RED, linewidths=2.2, zorder=5)
-        ax.annotate(txt, xy=(xx, yy), xytext=(xx + dx, yy + dy), fontsize=13, fontweight="bold", color=RED,
-                    ha="center", va="center", arrowprops=dict(arrowstyle="-", color=RED, lw=1.5),
-                    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=RED, lw=1.2))
+        ax.annotate(
+            txt,
+            xy=(xx, yy),
+            xytext=(xx + dx, yy + dy),
+            fontsize=13,
+            fontweight="bold",
+            color=RED,
+            ha="center",
+            va="center",
+            arrowprops=dict(arrowstyle="-", color=RED, lw=1.5),
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=RED, lw=1.2),
+        )
 
     tag(1, g.C1[1], f"① 第 1 局 {g.C1[1]:.2f}", 1.6, 0.95)
     tag(9, g.C1[9], f"② 第 9 局 {g.C1[9]:.2f}", -1.9, 0.95)

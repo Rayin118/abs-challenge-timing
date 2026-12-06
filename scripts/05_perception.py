@@ -21,6 +21,7 @@
     → P(挑戰_i) = λ · Φ((m_i − c_i) / σ_e(i))
     c_i = Σ_cell β_cell（局數區段 × 剩餘次數）＋ γ·log G_i ＋ δ·球數 ＋ α_player
           （守備：捕手，打擊：打者，α 以 ridge 懲罰 τ = 1 英吋）
+    估計程式（Probit）與機會樣本的欄位在 src/perception.py，15 也用同一套在子樣本上重估。
 樣本
     挑戰方仍有挑戰可用的判決球，|m| ≤ 6 英吋（m > 6 的「誤判」幾乎不被挑戰，疑為追蹤誤差，另外報告）
 """
@@ -33,126 +34,21 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import OptimizeResult, minimize
-from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import CALLS_G, EDGES, M_MAX_IN, OPPS, PERCEPTION, TAB, TAU_PLAYER_IN  # noqa: E402
+from src.config import CALLS_G, EDGES, M_MAX_IN, OPPS, PERCEPTION, TAB  # noqa: E402
 from src.data_io import dump_pickle  # noqa: E402
-from src.perception import (  # noqa: E402
-    N_COUNT_DUMMIES,
-    count_dummies,
-    inning_group,
-    log_g,
-    posterior_table,
-    unpack_theta,
-)
-from src.zone import misjudgment, nearest_edge  # noqa: E402
+from src.perception import N_COUNT_DUMMIES, Probit, opportunity_frame, posterior_table  # noqa: E402
 
-#: 起始值：門檻 2 英吋、σ 1.5 英吋、logit λ = 1（λ ≈ 0.73），其餘 0
-TH0_C, TH0_SIGMA, TH0_LOGIT_LAM = 2.0, 1.5, 1.0
 #: 適配檢查用的 m 分箱（英吋）
 M_BINS = [-6, -3, -2, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4, 6]
 
 
 def build_opps() -> pd.DataFrame:
-    """挑戰機會樣本：挑戰方還有挑戰可用（rem_eligible > 0）的判決球，加上模型需要的欄位。"""
-    df = pd.read_parquet(CALLS_G)
-    o = df[df.rem_eligible > 0].copy()
-    o["m"] = misjudgment(o.orig_strike, o.signed_dist_in)
-    o["edge"] = nearest_edge(o.plate_x, o.plate_z, o.sz_top, o.sz_bot)
-    o["sideflag"] = np.where(o.orig_strike, "off", "def")
-    o["ig"] = inning_group(o.inning)
-    o["cell"] = o.ig + "|k" + o.rem_eligible.clip(upper=2).astype(str)
-    o["player"] = np.where(o.orig_strike, o.batter, o.fielder_2)
-    o["logG"] = log_g(o.G)
+    """挑戰機會樣本（src.perception.opportunity_frame），寫出 opps_2026.parquet。"""
+    o = opportunity_frame(pd.read_parquet(CALLS_G))
     o.to_parquet(OPPS, index=False)
     return o
-
-
-class Probit:
-    """λ·Φ((m − c)/σ_e) 的最大概似估計（含球員隨機效果的 ridge 懲罰），提供解析梯度。"""
-
-    def __init__(self, d: pd.DataFrame) -> None:
-        self.cells = sorted(d.cell.unique())
-        self.ci = d.cell.map({c: i for i, c in enumerate(self.cells)}).values
-        self.ei = d.edge.map({e: i for i, e in enumerate(EDGES)}).values
-        self.players = np.sort(d.player.unique())
-        self.pi = np.searchsorted(self.players, d.player.values)
-        self.m = d.m.values
-        self.y = d.challenged.values.astype(float)
-        # log G 置中，讓 β 解讀為「平均 G 下」的門檻
-        self.lg_mean = d.logG.mean()
-        self.lg = d.logG.values - self.lg_mean
-        # 球數虛擬變數：一好球、兩好球、三壞球（超出 G 之外的球數慣性，例如打者多半只在兩好球時挑戰）
-        self.Z = count_dummies(d)
-        self.nz = self.Z.shape[1]
-        self.nc, self.ne, self.np_ = len(self.cells), len(EDGES), len(self.players)
-
-    def unpack(self, th: np.ndarray) -> tuple:
-        """參數向量 → (β, γ, logσ, logitλ, δ, α)。"""
-        return unpack_theta(th, self.nc)
-
-    def nll(self, th: np.ndarray) -> tuple[float, np.ndarray]:
-        """負對數概似（含 α 的 ridge 懲罰）與其梯度。"""
-        beta, gam, ls, ll, delta, alpha = self.unpack(th)
-        sig = np.exp(ls)[self.ei]
-        lam = 1 / (1 + np.exp(-ll))
-        c = beta[self.ci] + gam * self.lg + self.Z @ delta + alpha[self.pi]
-        z = (self.m - c) / sig
-        Phi = norm.cdf(z)
-        phi = norm.pdf(z)
-        p = np.clip(lam * Phi, 1e-12, 1 - 1e-12)
-        y = self.y
-        ll_ = y * np.log(p) + (1 - y) * np.log1p(-p)
-        # 鏈鎖律：ℓ → p → z → (c, σ)
-        dp = y / p - (1 - y) / (1 - p)  # dℓ/dp
-        dz = dp * lam * phi  # dℓ/dz
-        g_c = -dz / sig  # dℓ/dc
-        g_beta = np.bincount(self.ci, g_c, self.nc)
-        g_gam = (g_c * self.lg).sum()
-        g_ls = np.bincount(self.ei, -dz * z, self.ne)  # dz/dlogσ = −z
-        g_ll = (dp * Phi * lam * (1 - lam)).sum()
-        g_delta = self.Z.T @ g_c
-        g_alpha = np.bincount(self.pi, g_c, self.np_) - alpha / TAU_PLAYER_IN**2
-        f = -(ll_.sum() - 0.5 * (alpha**2).sum() / TAU_PLAYER_IN**2)
-        g = -np.concatenate([g_beta, [g_gam], g_ls, [g_ll], g_delta, g_alpha])
-        return f, g
-
-    def fit(self) -> OptimizeResult:
-        """以 L-BFGS-B 估計（解析梯度）。"""
-        th0 = np.concatenate(
-            [
-                np.full(self.nc, TH0_C),
-                [0.0],
-                np.log([TH0_SIGMA] * 3),
-                [TH0_LOGIT_LAM],
-                np.zeros(self.nz),
-                np.zeros(self.np_),
-            ]
-        )
-        r = minimize(self.nll, th0, jac=True, method="L-BFGS-B", options={"maxiter": 5000, "maxfun": 20000})
-        self.res, self.th = r, r.x
-        return r
-
-    def core_se(self, h: float = 1e-4) -> np.ndarray:
-        """核心參數（β、γ、logσ、logitλ、δ）的標準誤：固定 α，對梯度做中央差分得 Hessian。"""
-        k = self.nc + 1 + self.ne + 1 + self.nz
-        H = np.zeros((k, k))
-        for j in range(k):
-            e = np.zeros_like(self.th)
-            e[j] = h
-            H[:, j] = (self.nll(self.th + e)[1][:k] - self.nll(self.th - e)[1][:k]) / (2 * h)
-        H = (H + H.T) / 2
-        return np.sqrt(np.diag(np.linalg.inv(H)))
-
-    def predict(self, th: np.ndarray | None = None) -> np.ndarray:
-        """每個機會的預測挑戰機率 λ·Φ((m − c)/σ)。"""
-        beta, gam, ls, ll, delta, alpha = self.unpack(self.th if th is None else th)
-        sig = np.exp(ls)[self.ei]
-        lam = 1 / (1 + np.exp(-ll))
-        c = beta[self.ci] + gam * self.lg + self.Z @ delta + alpha[self.pi]
-        return lam * norm.cdf((self.m - c) / sig)
 
 
 def main() -> None:

@@ -37,8 +37,20 @@ BG_ORDER = ["壘上無人", "一壘有人", "得點圈有人", "滿壘"]
 
 def load_nodes() -> pd.DataFrame:
     """讀取決策點，加上 p*、局數區段、球數分組、壘況分組、比分分組。"""
-    cols = ["inning", "team_home", "outs_when_up", "bases", "d_team", "balls_pre", "strikes_pre",
-            "G", "C1", "C2", "dRE", "side"]
+    cols = [
+        "inning",
+        "team_home",
+        "outs_when_up",
+        "bases",
+        "d_team",
+        "balls_pre",
+        "strikes_pre",
+        "G",
+        "C1",
+        "C2",
+        "dRE",
+        "side",
+    ]
     d = pd.read_parquet(NODES_OPT, columns=cols)
     d["ps1"] = d.C1 / (d.G + d.C1 + 1e-12)
     d["ps2"] = d.C2 / (d.G + d.C2 + 1e-12)
@@ -56,14 +68,29 @@ def load_nodes() -> pd.DataFrame:
 def examples(d: pd.DataFrame) -> pd.DataFrame:
     """第 16、22 頁的舉例球，以及第 22 頁第 9 局 3-2 的例子（取中位數）。"""
     rows = []
-    m = (d.team_home & (d.inning == 5) & (d.outs_when_up == 0) & (d.bases == 0) & (d.d_team == 0)
-         & (d.balls_pre == 1) & (d.strikes_pre == 1))
+    m = (
+        d.team_home
+        & (d.inning == 5)
+        & (d.outs_when_up == 0)
+        & (d.bases == 0)
+        & (d.d_team == 0)
+        & (d.balls_pre == 1)
+        & (d.strikes_pre == 1)
+    )
     x = d[m]
-    rows.append({"例子": "5 局下平手、0 出局無人、1-1（第 16、22 頁）", "n": len(x),
-                 "G": x.G.median(), "C2": x.C2.median(), "C1": x.C1.median()})
+    rows.append(
+        {
+            "例子": "5 局下平手、0 出局無人、1-1（第 16、22 頁）",
+            "n": len(x),
+            "G": x.G.median(),
+            "C2": x.C2.median(),
+            "C1": x.C1.median(),
+        }
+    )
     y = d[(d.inning == 9) & (d.balls_pre == 3) & (d.strikes_pre == 2)]
-    rows.append({"例子": "第 9 局、3-2（第 22 頁）", "n": len(y), "G": y.G.median(), "C2": y.C2.median(),
-                 "C1": y.C1.median()})
+    rows.append(
+        {"例子": "第 9 局、3-2（第 22 頁）", "n": len(y), "G": y.G.median(), "C2": y.C2.median(), "C1": y.C1.median()}
+    )
     out = pd.DataFrame(rows)
     for k in ("C2", "C1"):
         out[f"p*_{k}"] = out[k] / (out.G + out[k])
@@ -87,8 +114,9 @@ def r1_context(d: pd.DataFrame) -> pd.DataFrame:
 def cost_by_inning(d: pd.DataFrame) -> pd.DataFrame:
     """第 21 頁的圖：各局平均 C1、C2，以及 Savant 0.2 分換算成勝率（中位數）。"""
     n = d.assign(inn=d.inning.clip(upper=10), wp_per_run=d.G / d.dRE.clip(lower=1e-6))
-    g = n.groupby("inn").agg(C1=("C1", "mean"), C2=("C2", "mean"),
-                             sav=("wp_per_run", lambda s: SAVANT_COST_RUNS * s.median()))
+    g = n.groupby("inn").agg(
+        C1=("C1", "mean"), C2=("C2", "mean"), sav=("wp_per_run", lambda s: SAVANT_COST_RUNS * s.median())
+    )
     return (g * 100).reset_index()  # 單位：勝率百分點
 
 
@@ -99,10 +127,18 @@ def importance(d: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     所以另外放「局數 × 比分」交互作用，拿掉局數或比分時一併拿掉。
     """
     lg = lambda p: np.log(np.clip(p, 1e-4, 1 - 1e-4) / (1 - np.clip(p, 1e-4, 1 - 1e-4)))  # noqa: E731
-    s = pd.concat([d.assign(k="還有 2 次", y=lg(d.ps2.values)), d.assign(k="只剩 1 次", y=lg(d.ps1.values))],
-                  ignore_index=True)
-    names = {"cg": "球數", "ig": "局數", "k": "剩餘挑戰次數", "bg": "壘上跑者", "sc": "比分", "outs": "出局數",
-             "side": "攻守（捕手／打者）"}
+    s = pd.concat(
+        [d.assign(k="還有 2 次", y=lg(d.ps2.values)), d.assign(k="只剩 1 次", y=lg(d.ps1.values))], ignore_index=True
+    )
+    names = {
+        "cg": "球數",
+        "ig": "局數",
+        "k": "剩餘挑戰次數",
+        "bg": "壘上跑者",
+        "sc": "比分",
+        "outs": "出局數",
+        "side": "攻守（捕手／打者）",
+    }
     base = pd.get_dummies(s[list(names)], drop_first=True).astype(float)
     base.insert(0, "const", 1.0)
     inter = pd.get_dummies(s.ig + "|" + s.sc, drop_first=True).astype(float)
@@ -149,8 +185,15 @@ def rule_accuracy(d: pd.DataFrame) -> pd.DataFrame:
         t = level(d[col].values)
         for name, r in (("只看局數", base + shift), ("口訣（局數＋例外）", base - loosen + shift)):
             r = np.clip(r, 0, 2)
-            rows.append({"剩餘次數": k, "規則": name, "吻合": np.mean(r == t),
-                         "比最佳保守": np.mean(r > t), "比最佳積極": np.mean(r < t)})
+            rows.append(
+                {
+                    "剩餘次數": k,
+                    "規則": name,
+                    "吻合": np.mean(r == t),
+                    "比最佳保守": np.mean(r > t),
+                    "比最佳積極": np.mean(r < t),
+                }
+            )
     return pd.DataFrame(rows)
 
 
