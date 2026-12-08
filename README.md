@@ -30,7 +30,7 @@ pip install -r requirements.txt jupyter
 jupyter notebook notebooks/reproduce_slides.ipynb
 ```
 
-**`notebooks/reproduce_slides.ipynb` 依決賽報告簡報的頁碼（第 2–21 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表（208 項，189 項完全一致，其餘 19 項是簡報用文字描述或四捨五入不同，notebook 最後一格逐項列出）。模型編號和決賽簡報相同：模型一＝G、模型二＝C、模型三＝p。
+**`notebooks/reproduce_slides.ipynb` 依決賽報告簡報的頁碼（第 2–21 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表（208 項，202 項完全一致，其餘 6 項是簡報用文字描述的近似值，notebook 最後一格逐項列出）。模型編號和決賽簡報相同：模型一＝G、模型二＝C、模型三＝p。
 
 - 第一次執行：repo 不含原始資料，請把設定格的 `RUN_FETCH`、`RUN_PIPELINE` 改成 `True`。notebook 會自動下載例行賽與季後賽資料（約 40–60 分鐘）並跑完整分析 02–19（約 10–15 分鐘）。
 - 之後再執行：維持 `False`，直接讀 `data/processed/` 的中間檔核對。
