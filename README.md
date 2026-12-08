@@ -30,11 +30,11 @@ pip install -r requirements.txt jupyter
 jupyter notebook notebooks/reproduce_slides.ipynb
 ```
 
-**`notebooks/reproduce_slides.ipynb` 依初賽簡報頁碼（第 4–30 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表。決賽簡報的數字由步驟 15–19 產生，對照方式見下方「決賽簡報對照」。
+**`notebooks/reproduce_slides.ipynb` 依決賽報告簡報的頁碼（第 2–21 頁）逐頁重算數字**，每一項都印出「簡報寫的值」和「重算值」，最後彙整成對照表（208 項，189 項完全一致，其餘 19 項是簡報用文字描述或四捨五入不同，notebook 最後一格逐項列出）。模型編號和決賽簡報相同：模型一＝G、模型二＝C、模型三＝p。
 
-- 第一次執行：repo 不含原始資料，請把設定格的 `RUN_FETCH`、`RUN_PIPELINE` 改成 `True`。notebook 會自動下載資料（約 40–60 分鐘）並跑完整分析（約 3–5 分鐘）。
+- 第一次執行：repo 不含原始資料，請把設定格的 `RUN_FETCH`、`RUN_PIPELINE` 改成 `True`。notebook 會自動下載例行賽與季後賽資料（約 40–60 分鐘）並跑完整分析 02–19（約 10–15 分鐘）。
 - 之後再執行：維持 `False`，直接讀 `data/processed/` 的中間檔核對。
-- `RUN_BOOT=True` 會重跑 bootstrap 信賴區間（約 1 小時），預設使用 repo 內附的結果表。
+- `RUN_BOOT=True` 會重跑 bootstrap 信賴區間（約 1.5 小時），預設使用 repo 內附的結果表。
 
 也可以不開 notebook，直接用指令列跑完整流程：
 
@@ -79,34 +79,34 @@ abs-challenge-timing/
 
 ## 步驟與輸出
 
-| 步驟 | 內容 | 主要輸出 | 初賽簡報頁 |
+| 步驟 | 內容 | 主要輸出 | 決賽報告頁 |
 |---|---|---|---|
-| 00 | 從 Baseball Savant 逐日下載 Statcast（716,792 球） | `data/raw/statcast/statcast_2026_MM.parquet` | 9、10 |
-| 01 | 從 MLB Stats API 下載 2,429 場 playByPlay（含挑戰紀錄） | `data/raw/feed/2026/*.json.gz` | 9、10 |
-| 02 | 攤平成每一球、找出 10,558 次挑戰 | `processed/pitches_2026.parquet` | 12 |
-| 03 | 合併兩個來源、ABS 規則重判、推算剩餘挑戰次數 | `processed/calls_2026.parquet` | 11–14 |
-| 04 | 勝率模型、驗證、每顆球的 G | `processed/calls_2026_G.parquet`、`we_model.pkl`、`tables/we_calibration.csv` | 6、8、15、16 |
-| 05 | 判斷誤差模型（σ、λ、t） | `processed/opps_2026.parquet`、`perception.pkl`、`tables/perc_*.csv` | 19、20 |
-| 06 | 動態規劃算 C、最佳門檻、各策略勝場 | `processed/nodes_opt.parquet`、`tables/dp_*.csv` | 21、25 |
-| 07 | 門檻卡、實際 vs 最佳、各隊差異 | `tables/card_*.csv`、`h2_*.csv`、`h3_*.csv` | 22、24–26、29 |
+| 00 | 從 Baseball Savant 逐日下載 Statcast（716,792 球） | `data/raw/statcast/statcast_2026_MM.parquet` | 6 |
+| 01 | 從 MLB Stats API 下載 2,429 場 playByPlay（含挑戰紀錄） | `data/raw/feed/2026/*.json.gz` | 6 |
+| 02 | 攤平成每一球、找出 10,558 次挑戰 | `processed/pitches_2026.parquet` | 2 |
+| 03 | 合併兩個來源、ABS 規則重判、推算剩餘挑戰次數 | `processed/calls_2026.parquet` | 2、6 |
+| 04 | 勝率模型、驗證、每顆球的 G | `processed/calls_2026_G.parquet`、`we_model.pkl`、`tables/we_calibration.csv` | 5、7 |
+| 05 | 判斷誤差模型（σ、λ、t） | `processed/opps_2026.parquet`、`perception.pkl`、`tables/perc_*.csv` | 10 |
+| 06 | 動態規劃算 C、最佳門檻、各策略勝場 | `processed/nodes_opt.parquet`、`tables/dp_*.csv` | 9、14 |
+| 07 | 門檻卡、實際 vs 最佳、各隊差異 | `tables/card_*.csv`、`h2_*.csv`、`h3_*.csv` | 11、12、14 |
 | 08 | 報告用圖 | `figures/abs_f*.png` | |
-| 09 | 模糊斷點迴歸 | `tables/rd_*.csv` | 17、18 |
-| 10 | 球數路徑、壘況分組的穩健性檢查 | `tables/cc_*.csv` | |
+| 09 | 模糊斷點迴歸 | `tables/rd_*.csv` | 8 |
+| 10 | 球數路徑、壘況分組的穩健性檢查 | `tables/cc_*.csv` | 8（附錄） |
 | 11 | 得失分目標 vs 勝率目標 | `tables/ro_*.csv` | |
-| 12 | 和 Savant 排行榜核對 | `tables/savant_compare_*.csv` | 6 |
-| 13 | 簡報補充表（例子、壘況門檻、因素重要性、口訣吻合度、貝氏換算） | `tables/slide_examples.csv` 等 8 個表 | 16、21–23、27、28 |
-| 14 | 簡報用圖 | `figures/slide_p*.png` | 20、21、23、27 |
-| 15 | 決賽補充：σ 倍數網格與歸零點、σ 機制、前後半季檢驗、球員差異、全流程 bootstrap | `tables/finals_sigma_*.csv`、`finals_split_*.csv`、`finals_players*.csv`、`finals_fullboot_*.csv` | |
-| 16 | 下載 2026 季後賽 playByPlay 與 Statcast（40 場） | `data/raw/feed/2026_post/`、`data/raw/statcast_post/` | |
-| 17 | 季後賽前瞻檢驗（例行賽模型完全凍結） | `tables/post_*.csv` | |
-| 18 | 球員層級拆解、前瞻預測、和 Savant 排行榜比較 | `tables/finals_player_gain.csv`、`finals_savant*.csv` | |
-| 19 | 決賽簡報用表：逐局最佳門檻、例外門檻、G 明細 | `tables/finals_inning_thresholds.csv` 等 4 個檔 | |
+| 12 | 和 Savant 排行榜核對 | `tables/savant_compare_*.csv` | |
+| 13 | 簡報補充表（例子、壘況門檻、因素重要性、口訣吻合度、貝氏換算） | `tables/slide_examples.csv` 等 8 個表 | 9、11 |
+| 14 | 簡報用圖 | `figures/slide_p*.png` | |
+| 15 | 決賽補充：σ 倍數網格與歸零點、σ 機制、前後半季檢驗、球員差異、全流程 bootstrap | `tables/finals_sigma_*.csv`、`finals_split_*.csv`、`finals_players*.csv`、`finals_fullboot_*.csv` | 15、17、18 |
+| 16 | 下載 2026 季後賽 playByPlay 與 Statcast（40 場） | `data/raw/feed/2026_post/`、`data/raw/statcast_post/` | 16 |
+| 17 | 季後賽前瞻檢驗（例行賽模型完全凍結） | `tables/post_*.csv` | 16 |
+| 18 | 球員層級拆解、前瞻預測、和 Savant 排行榜比較 | `tables/finals_player_gain.csv`、`finals_savant*.csv` | 18 |
+| 19 | 決賽簡報用表：逐局最佳門檻、例外門檻、G 明細 | `tables/finals_inning_thresholds.csv` 等 4 個檔 | 5、7、19 |
 
 每支腳本開頭的說明寫了做法、輸入輸出和執行方式，例如 `python scripts/05_perception.py`。
 
 ## 決賽簡報對照
 
-決賽簡報（報告 21 頁＋附錄）新增的數字，出處如下。其餘數字（G、C、p、門檻卡、勝場）沿用步驟 04–14 的結果。
+決賽簡報（報告 21 頁＋附錄）新增的數字，出處如下。其餘數字（G、C、p、門檻卡、勝場）沿用步驟 04–14 的結果。報告 21 頁的每個數字都可以在 notebook 裡逐頁核對。
 
 | 決賽簡報頁 | 內容 | 結果表 | 步驟 |
 |---|---|---|---|

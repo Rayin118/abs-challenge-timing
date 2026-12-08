@@ -3,7 +3,7 @@
 這份檔案寫給讀這個 repo 的 AI agent（Claude Code、Codex 等），也適合第一次接觸本研究的人。
 讀完應該能回答「每個數字怎麼來的」，並知道要去哪個程式、哪張表核對。
 
-- 想重現結果：先看 `README.md`。
+- 想重現結果：先看 `README.md`。`notebooks/reproduce_slides.ipynb` 依決賽報告頁碼逐頁重算每個數字（208 項）。
 - 想理解方法、回答問題：讀這份。
 - 數字一律以 `outputs/tables/` 的結果表為準。這份文件引用的數字都標了出處。
 

@@ -52,4 +52,4 @@ else
 fi
 $PY scripts/18_player_checks.py
 $PY scripts/19_finals_slide_tables.py
-echo "完成。打開 notebooks/reproduce_slides.ipynb 逐頁核對初賽簡報數字，決賽簡報的數字見 README。"
+echo "完成。打開 notebooks/reproduce_slides.ipynb 逐頁核對決賽報告的數字。"
