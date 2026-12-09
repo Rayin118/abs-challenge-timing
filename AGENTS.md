@@ -6,6 +6,7 @@
 - 想重現結果：先看 `README.md`。`notebooks/reproduce_slides.ipynb` 依決賽報告頁碼逐頁重算每個數字（208 項）。
 - 想理解方法、回答問題：讀這份。
 - 數字一律以 `outputs/tables/` 的結果表為準。這份文件引用的數字都標了出處。
+- 支援 Agent Skills 的工具（Codex、Claude 等）：`.agents/skills/abs-research/` 有零背景詳解、讀者常見追問的標準答案、數字出處表，以及查勝率和 G 的小工具。
 
 ---
 

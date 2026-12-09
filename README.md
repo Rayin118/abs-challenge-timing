@@ -53,6 +53,8 @@ abs-challenge-timing/
 ├── pyproject.toml            ruff／black 設定（只用於程式風格）
 ├── run_all.sh                完整流程（00–19）
 ├── LICENSE                   MIT 授權
+├── AGENTS.md                 給 AI agent 的專案說明
+├── .agents/skills/abs-research/  Agent Skill：零背景詳解、常見追問、數字出處、查勝率工具
 ├── notebooks/
 │   └── reproduce_slides.ipynb  逐頁重現簡報數字
 ├── scripts/                  步驟腳本 00–19，依編號執行（15–19 為決賽補充）
